@@ -5,151 +5,80 @@ import re
 import unicodedata
 
 
-# Dictionary of skills and their alternative terms.
-SKILL_DICTIONARY = {
-    "communication": [
-        "communication",
-        "verbal communication",
-        "written communication",
-        "communication skills"
-    ],
-    "leadership": [
-        "leadership",
-        "leadership skills",
-        "team leader",
-        "team leadership"
-    ],
-    "time management": [
-        "time management",
-        "time management skills"
-    ],
-    "customer service": [
-        "customer service",
-        "customer support",
-        "customer relations",
-        "customer care"
-    ],
-    "teamwork": [
-        "teamwork",
-        "team work",
-        "team player",
-        "collaboration"
-    ],
-    "problem solving": [
-        "problem solving",
-        "problem-solving",
-        "troubleshooting"
-    ],
-    "adaptability": [
-        "adaptability",
-        "flexibility",
-        "adaptable"
-    ],
-    "attention to detail": [
-        "attention to detail",
-        "detail oriented",
-        "detail-oriented"
-    ],
-    "microsoft office": [
-        "microsoft office",
-        "ms office"
-    ],
-    "microsoft excel": [
-        "microsoft excel",
-        "ms excel",
-        "excel"
-    ],
-    "microsoft word": [
-        "microsoft word",
-        "ms word"
-    ],
-    "microsoft powerpoint": [
-        "microsoft powerpoint",
-        "ms powerpoint",
-        "powerpoint"
-    ],
-    "data entry": [
-        "data entry",
-        "data encoding",
-        "data encoder"
-    ],
-    "sales": [
-        "sales",
-        "selling",
-        "sales operations"
-    ],
-    "marketing": [
-        "marketing",
-        "digital marketing",
-        "marketing management"
-    ],
-    "inventory management": [
-        "inventory management",
-        "stock management",
-        "inventory control"
-    ],
-    "cash handling": [
-        "cash handling",
-        "cashier",
-        "cash management"
-    ],
-    "food preparation": [
-        "food preparation",
-        "food handling",
-        "food service"
-    ],
-    "point of sale": [
-        "point of sale",
-        "pos system",
-        "pos"
-    ],
-    "organization": [
-        "organization",
-        "organizational skills",
-        "organizing"
-    ],
-    "critical thinking": [
-        "critical thinking",
-        "analytical thinking"
-    ],
-    "decision making": [
-        "decision making",
-        "decision-making"
-    ]
-}
+def normalize_text(text):
+    """
+    Normalize text for consistent skill comparison.
+    Handles capitalization, hyphens, punctuation,
+    and extra whitespace.
+    """
+    text = unicodedata.normalize("NFKC", str(text)).lower()
+
+    text = re.sub(r"[^a-z0-9]+", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+
+    return text
 
 
-def extract_skills(raw_text):
+def get_skill_variants(skill):
+    """
+    Generate basic formatting variations without
+    maintaining a predefined vocabulary.
+    """
+    normalized = normalize_text(skill)
+
+    variants = {normalized}
+
+    # Treat 'communication' and 'communication skills'
+    # as equivalent.
+    if normalized.endswith(" skills"):
+        variants.add(normalized[:-7].strip())
+    else:
+        variants.add(normalized + " skills")
+
+    return variants
+
+
+def extract_skills(data):
     try:
-        text = unicodedata.normalize("NFKC", raw_text).lower()
+        resume_text = data.get("resume_text", "")
+        required_skills = data.get("required_skills", [])
 
-        if not text.strip():
+        if not resume_text.strip():
             return {
                 "success": False,
                 "message": "No resume text provided."
             }
 
+        if not isinstance(required_skills, list) or not required_skills:
+            return {
+                "success": False,
+                "message": "No required skills provided."
+            }
+
+        normalized_resume = " " + normalize_text(resume_text) + " "
+
         extracted_skills = []
 
-        for skill, aliases in SKILL_DICTIONARY.items():
+        for skill in required_skills:
 
-            for alias in aliases:
-                escaped_alias = re.escape(alias.lower())
+            variants = get_skill_variants(skill)
 
-                pattern = (
-                    r"(?<![a-z0-9])"
-                    + escaped_alias
-                    + r"(?![a-z0-9])"
-                )
+            for variant in variants:
 
-                if re.search(pattern, text):
+                if not variant:
+                    continue
+
+                normalized_skill = " " + variant + " "
+
+                if normalized_skill in normalized_resume:
                     extracted_skills.append(skill)
                     break
 
         return {
             "success": True,
             "skills": extracted_skills,
-            "total_skills": len(extracted_skills)
+            "total_skills": len(extracted_skills),
+            "total_required": len(required_skills)
         }
 
     except Exception as error:
@@ -160,10 +89,17 @@ def extract_skills(raw_text):
 
 
 if __name__ == "__main__":
+    try:
+        data = json.loads(
+            sys.stdin.buffer.read().decode("utf-8")
+        )
 
-    # Read UTF-8 input from Laravel.
-    raw_text = sys.stdin.buffer.read().decode("utf-8")
+        result = extract_skills(data)
 
-    result = extract_skills(raw_text)
+        print(json.dumps(result, ensure_ascii=True))
 
-    print(json.dumps(result, ensure_ascii=True))
+    except Exception as error:
+        print(json.dumps({
+            "success": False,
+            "message": str(error)
+        }, ensure_ascii=True))

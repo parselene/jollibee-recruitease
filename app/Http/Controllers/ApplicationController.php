@@ -136,45 +136,51 @@ class ApplicationController extends Controller
                         $preprocessResult['original_formatted_text']
                         ?? $extractedText;
 
-                    /*
-                     * STEP 3: Extract skills from cleaned resume text.
-                     */
-                    $skillProcess = new Process([
-                        $pythonPath,
-                        base_path('python/extract_skills.py'),
-                    ]);
 
-                    $skillProcess->setInput($cleanedText);
-                    $skillProcess->setTimeout(60);
-                    $skillProcess->run();
+/*
+ * STEP 3: Get the required skills for this job.
+ */
+$requiredSkills = $jobPosition->required_skills;
 
-                    $skillResult = json_decode(
-                        $skillProcess->getOutput(),
-                        true
-                    );
+if (is_string($requiredSkills)) {
+    $requiredSkills = json_decode($requiredSkills, true);
+}
 
-                    if (
-                        $skillProcess->isSuccessful() &&
-                        !empty($skillResult['success'])
-                    ) {
-                        $extractedSkills = $skillResult['skills'] ?? [];
+$requiredSkills = is_array($requiredSkills)
+    ? $requiredSkills
+    : [];
 
-                        /*
-                         * STEP 4: Prepare job requirements.
-                         */
-                        $requiredSkills = $jobPosition->required_skills;
+/*
+ * STEP 4: Dynamically extract the job's required skills
+ * from the applicant's resume.
+ */
+if (count($requiredSkills) > 0) {
 
-                        if (is_string($requiredSkills)) {
-                            $requiredSkills = json_decode(
-                                $requiredSkills,
-                                true
-                            );
-                        }
+    $skillProcess = new Process([
+        $pythonPath,
+        base_path('python/extract_skills.py'),
+    ]);
 
-                        if (
-                            is_array($requiredSkills) &&
-                            count($requiredSkills) > 0
-                        ) {
+    $skillProcess->setInput(json_encode([
+        'resume_text' => $cleanedText,
+        'required_skills' => $requiredSkills,
+    ], JSON_UNESCAPED_UNICODE));
+
+    $skillProcess->setTimeout(60);
+    $skillProcess->run();
+
+    $skillResult = json_decode(
+        $skillProcess->getOutput(),
+        true
+    );
+
+    if (
+        $skillProcess->isSuccessful() &&
+        !empty($skillResult['success'])
+    ) {
+        $extractedSkills = $skillResult['skills'] ?? [];
+
+
                             /*
                              * STEP 5: Run the ML-based resume assessment.
                              */
