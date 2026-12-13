@@ -445,6 +445,137 @@
             font-size: 12px;
         }
 
+        /* PAGINATION */
+
+.pagination-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    width: 100%;
+}
+
+.pagination-info {
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.pagination-links {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+}
+
+.pagination-links nav {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+}
+
+.pagination-links .pagination {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 0;
+}
+
+.pagination-links .page-item {
+    margin: 0;
+}
+
+.pagination-links .page-link {
+    min-width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 8px !important;
+    background: white;
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 700;
+    box-shadow: none;
+}
+
+.pagination-links .page-link:hover {
+    background: #FFF0F0;
+    color: var(--primary);
+    border-color: #F3D9D5;
+}
+
+.pagination-links .page-item.active .page-link {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+}
+
+.pagination-links .page-item.disabled .page-link {
+    background: #F8F6F3;
+    color: #B8B0AA;
+    border-color: var(--border);
+}
+
+/* TABLE RESPONSIVENESS */
+
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.table {
+    min-width: 850px;
+}
+
+.action-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: nowrap;
+}
+
+.download-btn,
+.analysis-btn {
+    flex-shrink: 0;
+}
+
+/* SMALL SCREENS */
+
+@media (max-width: 768px) {
+    .pagination-container {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .pagination-links {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .pagination-links nav {
+        justify-content: flex-start;
+    }
+
+    .pagination-links .pagination {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 576px) {
+    .pagination-links .page-link {
+        min-width: 30px;
+        height: 30px;
+        font-size: 10px;
+        padding: 5px 8px;
+    }
+}
+
         @media(max-width: 991px) {
             .main-content {
                 margin-left: 75px;
@@ -923,14 +1054,16 @@
 
             <!-- PAGINATION -->
 
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-4">
+            <div class="pagination-container mt-4">
 
-                <small class="text-muted">
+                <small class="pagination-info">
                     Showing {{ $applications->firstItem() }}–{{ $applications->lastItem() }}
                     of {{ $applications->total() }} candidates
                 </small>
 
-                {{ $applications->links() }}
+                <div class="pagination-links">
+                    {{ $applications->onEachSide(1)->links() }}
+                </div>
 
             </div>
 
